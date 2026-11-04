@@ -34,7 +34,7 @@ public final class AppProvider {
         try {
         // Arm the verified native identification extension before registering.
         int opened=NativeBridge.open();if(opened!=0)throw new IllegalStateException("native open="+opened);
-        int configured=NativeBridge.configure(next.source.displayName.getBytes("UTF-8"),next.source.dcW,next.source.acW);
+        int configured=NativeBridge.configure(next.source.displayName.getBytes("UTF-8"),next.source.dcType,next.source.dcW,next.source.acType,next.source.acW);
         if(configured!=0)throw new IllegalStateException("native identification="+configured);
         Object raw=Points.call(app.classLoader,"iap2.service.on_bind",service,new Intent());
         next.binder=IIap2Service.Stub.asInterface((IBinder)raw);

@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "profile_id": "hyundai.creta-electric.ind.51kwh",
+  "profile_version": 1,
+  "vehicle": {
+    "manufacturer": "Hyundai",
+    "model": "Creta Electric",
+    "market": "IN",
+    "default_display_name": "Hyundai Creta Electric",
+    "display_name": "Hyundai Creta Electric"
+  },
+  "battery": {
+    "minimum_energy_wh": 0,
+    "maximum_energy_wh": 46400
+  },
+  "connectors": [
+    {
+      "type": "ccs2",
+      "maximum_power_w": 50000
+    },
+    {
+      "type": "type2",
+      "maximum_power_w": 11000
+    }
+  ],
+  "live": {
+    "soc": "hev_display_soc"
+  },
+  "charging_contract": {
+    "model_id": 12582922,
+    "vehicle_parameters": {
+      "vehicle_energy_axis_wh": [
+        0,
+        11990,
+        23200,
+        24592,
+        37120,
+        37584,
+        39440,
+        41760,
+        44080,
+        45472,
+        46400
+      ],
+      "vehicle_charge_axis_w": [
+        43700,
+        44600,
+        43300,
+        30400,
+        30400,
+        13300,
+        9200,
+        6400,
+        4800,
+        3200,
+        2300
+      ],
+      "energy_w_per_h": [
+        0,
+        2188,
+        4406,
+        6774,
+        9052,
+        11210,
+        13548,
+        15796,
+        18074,
+        20412,
+        22690,
+        24939,
+        27217,
+        29614,
+        31803,
+        34260,
+        36539,
+        38936,
+        41214,
+        43612,
+        46190
+      ],
+      "efficiency_factor": 0.95
+    }
+  },
+  "consumption_contract": {
+    "model_id": 12582921,
+    "vehicle_parameters": {
+      "vehicle_auxiliary_power_w": 400.0,
+      "vehicle_consumption_values_wh_per_m": [
+        0.1352,
+        0.1094,
+        0.1159,
+        0.1283,
+        0.1033,
+        0.1033,
+        0.1099,
+        0.1231,
+        0.136,
+        0.155
+      ],
+      "vehicle_altitude_gain_consumption_wh_per_m": 4.9,
+      "vehicle_altitude_loss_consumption_wh_per_m": 3.3
+    }
+  }
+}

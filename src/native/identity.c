@@ -25,10 +25,11 @@ static int set_handler(u32 value){
 static u32 identity_mutex;
 static int configured;
 static char display_name[321];
-static u32 dc_w,ac_w,engine=2,connector;
+static u32 dc_w,ac_w,dc_type,ac_type,engine=2,connector;
 static Param info_copy[9],status_copy[15];
-static void connector_ccs(u16 a,u16 b,u32 c,void *d){(void)a;(void)b;(void)c;(void)d;connector=0;}
-static void connector_ac(u16 a,u16 b,u32 c,void *d){(void)a;(void)b;(void)c;(void)d;connector=2;}
+/* SupportedChargingConnectors values from the profile: CCS1 0, CCS2 1, J1772 2, Type 2 4. */
+static void connector_dc(u16 a,u16 b,u32 c,void *d){(void)a;(void)b;(void)c;(void)d;connector=dc_type;}
+static void connector_ac(u16 a,u16 b,u32 c,void *d){(void)a;(void)b;(void)c;(void)d;connector=ac_type;}
 static void *info_value(u16 id,u16 type,u16 *n,void *key,int *more){
     if(more)*more=0;
     if(id==2)return &engine;
@@ -89,15 +90,15 @@ static int identity_bind(void *lib,void *libc,Builder entry){
     status_table=get_status(&n);if(n!=13 || !status_table)return -18;
     return 0;
 }
-static int identity_configure(const char *name,u32 len,u32 dc,u32 ac){
-    if(!hook_mailbox || !string_ok(name,len) || len>320 || !dc || dc>1000000 || !ac || ac>1000000)return -12;
+static int identity_configure(const char *name,u32 len,u32 dct,u32 dc,u32 act,u32 ac){
+    if(!hook_mailbox || !string_ok(name,len) || len>320 || !dc || dc>1000000 || !ac || ac>1000000 || dct>255 || act>255)return -12;
     if(api.lock(&identity_mutex))return -15;
-    copy(display_name,name,len);display_name[len]=0;dc_w=dc;ac_w=ac;
+    copy(display_name,name,len);display_name[len]=0;dc_w=dc;ac_w=ac;dc_type=dct;ac_type=act;
     for(u32 i=0;i<5;i++){
         info_copy[i]=info_table[i];
         if(info_copy[i].id==2 || info_copy[i].id==6 || info_copy[i].id==8){info_copy[i].used=1;info_copy[i].init=info_copy[i].length=info_copy[i].done=0;}
     }
-    info_copy[5]=parameter(11,8);info_copy[5].init=(u32)connector_ccs;
+    info_copy[5]=parameter(11,8);info_copy[5].init=(u32)connector_dc;
     info_copy[6]=parameter(11,8);info_copy[6].init=(u32)connector_ac;
     info_copy[7]=parameter(12,6);info_copy[8]=parameter(14,6);
     for(u32 i=0;i<13;i++){status_copy[i]=status_table[i];u16 id=status_copy[i].id;if(id==3 || id==6 || id==11 || id==15)status_copy[i].used=1;}

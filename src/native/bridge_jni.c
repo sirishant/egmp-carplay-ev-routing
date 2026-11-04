@@ -65,13 +65,13 @@ JNIEXPORT void JNICALL Java_org_egmp_carplay_ev_app_NativeBridge_reset(JNIEnv *e
     for(u32 i=0;i<CONTEXTS;i++){ev_disable(i);states[i].key=0;states[i].original=0;states[i].original_count=0;keys[i]=0;handles[i]=0;}
 }
 
-JNIEXPORT jint JNICALL Java_org_egmp_carplay_ev_app_NativeBridge_configure(JNIEnv *env,jclass cls,jbyteArray name,jint dc,jint ac){
+JNIEXPORT jint JNICALL Java_org_egmp_carplay_ev_app_NativeBridge_configure(JNIEnv *env,jclass cls,jbyteArray name,jint dct,jint dc,jint act,jint ac){
     (void)cls;
     if(!api.context || !name)return -10;
-    jsize n=(*env)->GetArrayLength(env,name);if(n<1 || n>320 || dc<1 || ac<1)return -12;
+    jsize n=(*env)->GetArrayLength(env,name);if(n<1 || n>320 || dc<1 || ac<1 || dct<0 || dct>255 || act<0 || act>255)return -12;
     char bytes[321];(*env)->GetByteArrayRegion(env,name,0,n,(jbyte*)bytes);
     if((*env)->ExceptionCheck(env))return -12;
-    return identity_configure(bytes,(u32)n,(u32)dc,(u32)ac);
+    return identity_configure(bytes,(u32)n,(u32)dct,(u32)dc,(u32)act,(u32)ac);
 }
 JNIEXPORT void JNICALL Java_org_egmp_carplay_ev_app_NativeBridge_shutdown(JNIEnv *env,jclass cls){
     Java_org_egmp_carplay_ev_app_NativeBridge_reset(env,cls);

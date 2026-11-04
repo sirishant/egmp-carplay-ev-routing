@@ -15,8 +15,9 @@ public final class VehicleSource {
     private final Object service;
     private final int minWh,maxWh;
     private final String charging,consumption;
+    private final boolean hevSoc;
     public final String displayName;
-    public final int dcW,acW;
+    public final int dcType,dcW,acType,acW;
     private Object adapter,binder;
     private Integer lastAuxiliary;
     public VehicleSource(Object service,String source) throws Exception {
@@ -24,23 +25,41 @@ public final class VehicleSource {
         if(p.getInt("schema_version")!=1)throw new IllegalArgumentException("profile schema");
         displayName=p.getJSONObject("vehicle").getString("display_name");
         if(displayName.length()==0 || displayName.length()>80 || displayName.indexOf(0)>=0)throw new IllegalArgumentException("display name");
-        JSONArray connectors=p.getJSONArray("connectors");int dc=0,ac=0;
+        JSONArray connectors=p.getJSONArray("connectors");int dc=0,ac=0,dct=-1,act=-1;
         if(connectors.length()!=2)throw new IllegalArgumentException("connectors");
         for(int i=0;i<2;i++){JSONObject c=connectors.getJSONObject(i);int w=c.getInt("maximum_power_w");String type=c.getString("type");
             if(w<1 || w>1000000)throw new IllegalArgumentException("connector power");
-            if(type.equals("ccs1") && dc==0)dc=w;else if(type.equals("j1772") && ac==0)ac=w;else throw new IllegalArgumentException("connector type");}
-        dcW=dc;acW=ac;
+            int wire=connectorWire(type);
+            if(dcConnector(type) && dc==0){dc=w;dct=wire;}else if(!dcConnector(type) && ac==0){ac=w;act=wire;}else throw new IllegalArgumentException("connector type");}
+        dcW=dc;acW=ac;dcType=dct;acType=act;
         JSONObject battery=p.getJSONObject("battery");minWh=battery.getInt("minimum_energy_wh");maxWh=battery.getInt("maximum_energy_wh");
-        if(minWh!=0 || maxWh!=77400)throw new IllegalArgumentException("unsupported capacity");
+        if(minWh!=0 || maxWh<10000 || maxWh>200000)throw new IllegalArgumentException("unsupported capacity");
+        JSONObject live=p.optJSONObject("live");String soc=live==null?"hscan":live.optString("soc","hscan");
+        if(!soc.equals("hscan") && !soc.equals("hev_display_soc"))throw new IllegalArgumentException("soc source");
+        hevSoc=soc.equals("hev_display_soc");
         JSONObject ch=p.getJSONObject("charging_contract"),co=p.getJSONObject("consumption_contract");
         if(ch.getInt("model_id")!=12582922 || co.getInt("model_id")!=12582921)throw new IllegalArgumentException("contract roles");
         JSONObject cp=ch.getJSONObject("vehicle_parameters"),vp=co.getJSONObject("vehicle_parameters");
         if(cp.getJSONArray("vehicle_energy_axis_wh").length()!=11 || cp.getJSONArray("vehicle_charge_axis_w").length()!=11 || cp.getJSONArray("energy_w_per_h").length()!=21 || vp.getJSONArray("vehicle_consumption_values_wh_per_m").length()!=10)throw new IllegalArgumentException("contract shape");
+        JSONArray axis=cp.getJSONArray("vehicle_energy_axis_wh");
+        if(axis.getInt(0)!=0 || axis.getInt(10)!=maxWh)throw new IllegalArgumentException("energy axis must span the battery");
+        for(int i=1;i<11;i++)if(axis.getInt(i)<=axis.getInt(i-1))throw new IllegalArgumentException("energy axis order");
         charging=ch.toString();consumption=co.toString();
         bounded(charging);bounded(consumption);
         double aux=co.getJSONObject("vehicle_parameters").getDouble("vehicle_auxiliary_power_w");
         if(Double.isNaN(aux) || Double.isInfinite(aux) || aux<0 || aux>30000)throw new IllegalArgumentException("auxiliary default");
     }
+    /** iAP2 SupportedChargingConnectors values (the same numbers DiPlay's iAP2 identification uses). */
+    static int connectorWire(String type){
+        if(type.equals("ccs1"))return 0;
+        if(type.equals("ccs2"))return 1;
+        if(type.equals("j1772"))return 2;
+        if(type.equals("type2"))return 4;
+        throw new IllegalArgumentException("connector type");
+    }
+    static boolean dcConnector(String type){return type.equals("ccs1") || type.equals("ccs2");}
+    /** HEV DISPLAY_SOC (flag 0x19): the cluster's charge in half percent; 0xff when unknown. */
+    static Double displaySoc(int raw){return raw>=0 && raw<=200?Double.valueOf(raw/2.0):null;}
     public static String readFile(String path) throws Exception {
         InputStream in=new FileInputStream(path);
         try {ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] b=new byte[4096];int n;
@@ -76,9 +95,9 @@ public final class VehicleSource {
                 Class<?> cls=hcan.loadClass("com.hkmc.telematics.hscan.tm_interface.TM_HSCANAdapter");
                 adapter=cls.getMethod("getDefaultAdapter",Class.forName("android.content.Context")).invoke(null,service);
             }
-            Object s=adapter.getClass().getMethod("remainBatteryPercentage").invoke(adapter);
+            Object s=hevSoc?displaySoc(hev(3,0x19)):adapter.getClass().getMethod("remainBatteryPercentage").invoke(adapter);
             Object r=adapter.getClass().getMethod("ableDriveDistance",byte.class).invoke(adapter,Byte.valueOf((byte)0));
-            if(!(s instanceof Number) || !(r instanceof Integer))throw new IOException("HSCAN types");
+            if(!(s instanceof Number) || !(r instanceof Integer))throw new IOException("SOC/range types");
             double pct=((Number)s).doubleValue();int km=((Integer)r).intValue();
             if(Double.isNaN(pct) || Double.isInfinite(pct) || pct<0 || pct>100 || km<0 || km>=2000)throw new IOException("HSCAN bounds");
             soc=Double.valueOf(pct);range=Integer.valueOf(km);sampledNs=System.nanoTime();

@@ -18,7 +18,26 @@ public final class ProducerHost {
         check(VehicleSource.auxiliary(26,24,10,20)==2960,"mixed auxiliary");
         check(VehicleSource.auxiliary(0,0,0,0)==0,"zero auxiliary");
         String profile=new String(Files.readAllBytes(Paths.get(args[1])),"UTF-8");
-        new VehicleSource(null,profile);
+        VehicleSource ioniq=new VehicleSource(null,profile);
+        check(ioniq.dcType==0 && ioniq.acType==2,"CCS1/J1772 wire values unchanged");
+        check(VehicleSource.connectorWire("ccs2")==1 && VehicleSource.connectorWire("type2")==4,"CCS2/Type 2 wire values");
+        check(VehicleSource.displaySoc(100).doubleValue()==50.0 && VehicleSource.displaySoc(200).doubleValue()==100.0 && VehicleSource.displaySoc(255)==null,"display SOC half percent");
+        for(int i=2;i<args.length;i++){
+            String other=new String(Files.readAllBytes(Paths.get(args[i])),"UTF-8");
+            VehicleSource v=new VehicleSource(null,other);
+            JSONObject q=new JSONObject(other);int max=q.getJSONObject("battery").getInt("maximum_energy_wh");
+            String c1=q.getJSONObject("charging_contract").toString(),c2=q.getJSONObject("consumption_contract").toString();
+            VehicleSource.Snapshot half=VehicleSource.encode(0,max,c1,c2,Double.valueOf(50),Integer.valueOf(200),null,false);
+            check(half.values[1]==max && half.values[2]==max/2 && half.values[6]==400,args[i]+" half charge");
+            System.out.println("profile "+v.displayName+": DC "+v.dcType+" "+v.dcW+" W, AC "+v.acType+" "+v.acW+" W, "+max+" Wh");
+        }
+        for(String bad:new String[]{"{\"maximum_energy_wh\":46400}","{\"maximum_energy_wh\":46401}"}){
+            JSONObject q=new JSONObject(args.length>2?new String(Files.readAllBytes(Paths.get(args[2])),"UTF-8"):profile);
+            q.put("battery",new JSONObject(bad).put("minimum_energy_wh",0));
+            boolean axisEnd=q.getJSONObject("charging_contract").getJSONObject("vehicle_parameters").getJSONArray("vehicle_energy_axis_wh").getInt(10)==q.getJSONObject("battery").getInt("maximum_energy_wh");
+            boolean refused=false;try{new VehicleSource(null,q.toString());}catch(IllegalArgumentException e){refused=true;}
+            check(refused!=axisEnd,"capacity must match the energy axis end: "+bad);
+        }
         JSONObject p=new JSONObject(profile);
         String ch=p.getJSONObject("charging_contract").toString(),co=p.getJSONObject("consumption_contract").toString();
         VehicleSource.Snapshot held=VehicleSource.encode(0,77400,ch,co,Double.valueOf(50),Integer.valueOf(206),Integer.valueOf(310),false);
