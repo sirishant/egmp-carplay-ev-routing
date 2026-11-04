@@ -1,0 +1,16 @@
+{
+  "changes": [
+    {
+      "type": "add",
+      "path": "/system/lib/libcarplayev.so",
+      "src": "files/libcarplayev.so",
+      "mode": "644"
+    },
+    {
+      "type": "add",
+      "path": "/system/etc/carplay.ev-routing/profile.json",
+      "src": "profiles/creta.json",
+      "mode": "644"
+    }
+  ]
+}

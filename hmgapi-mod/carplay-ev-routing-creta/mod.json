@@ -1,0 +1,44 @@
+{
+  "id": "carplay-ev-routing-creta",
+  "name": "CarPlay EV routing (Creta)",
+  "version": "1.0.0",
+  "hmgapi": ">=1.0.1",
+  "authors": [
+    "sirishant"
+  ],
+  "repo": "https://github.com/sirishant/egmp-carplay-ev-routing",
+  "license": "GPL-3.0-or-later",
+  "description": "Creta Electric India only. The car's charge, range and charging curve for Apple Maps EV routing over CarPlay.",
+  "system": {
+    "model": [
+      "SU2IEV"
+    ],
+    "region": "IND",
+    "firmware": "260430"
+  },
+  "requires": [
+    "wireless-carplay-aa ^2.5"
+  ],
+  "logs": {
+    "tags": [
+      "CarPlayEV"
+    ],
+    "match": [
+      "CarPlayEV"
+    ]
+  },
+  "hooks": {
+    "jar": "hooks.jar",
+    "entry": "org.egmp.carplay.ev.EvRouting",
+    "points": {
+      "iap2.init_info.check_supports_features": "change",
+      "iap2.service.on_create": "observe",
+      "iap2.service.on_destroy": "observe"
+    },
+    "native": {
+      "libiap2session.so": [
+        "recipes/native-fc7.recipe"
+      ]
+    }
+  }
+}
