@@ -1,3 +1,29 @@
+# v0.4.3 — Experimental
+
+- Send vehicle status to Apple Maps every ten seconds instead of every five seconds.
+- Sample auxiliary power with each status, average valid readings over one-minute windows, round each published average to the nearest 25 W and keep that value unchanged until the next minute boundary. The profile default remains in use until the first window completes; missing readings do not become zero.
+- Add deterministic host tests for the first-minute hold, minute-boundary publication, 25 W rounding and missing-sample retention.
+
+This is an experimental mitigation for repeated route recalculation. Apple's required status cadence and contract-update semantics remain undocumented, so on-car validation is still required.
+
+# v0.4.2 — Experimental
+
+- Floor live battery state of charge to a whole percent before sending it to Apple Maps. Hyundai's EV app converts its half-percent `DISPLAY_SOC` signal to an integer by truncation; this keeps Maps from showing one percentage point more than the car when the underlying value ends in `.5`.
+- Add host regression tests for zero, middle and upper half-percent values and invalid SOC inputs.
+- Keep the existing native patch, vehicle profiles, energy models, auxiliary-power behavior and five-second update policy unchanged.
+
+Install the single signed mod ZIP through HMG-API, apply changes, fully reboot and re-pair the iPhone if this is the first installation. The five-second route-recalculation issue, capacity semantics and EV6 calibration remain under investigation.
+
+# v0.4.1 — Experimental
+
+- Add the 2022 US Ioniq 5 with a 77.4 kWh battery and firmware `NEEV.USA.S5W_M.V015.012.260507` to the accepted vehicle list. It uses the existing Ioniq 5 profile; on-car validation is pending.
+- Log both detected native-library MD5 hashes when an unsupported hash keeps EV routing inactive. Unreadable hashes are reported as `unavailable`.
+- Keep the existing exact-hash checks and required HMG-API hook checks. No native patch, energy model or update-frequency changes.
+
+Install the single signed mod ZIP through HMG-API, apply changes and fully reboot. For a first installation, manually delete the iPhone–HU pairing on both devices and pair again. See [installation instructions](https://github.com/isaacwisdom/egmp-carplay-ev-routing/blob/main/docs/INSTALLATION.md).
+
+The five-second route recalculation issue remains under investigation. EV6 values remain copied and unvalidated. NEMESIS store rollout remains on hold.
+
 # v0.4.0 — Experimental
 
 First public release of E-GMP CarPlay EV Routing for Gen5W, using official HMG-API **1.0.0-beta.6 or newer** and its Wireless CarPlay + Android Auto mod.
