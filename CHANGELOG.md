@@ -1,3 +1,8 @@
+# Creta 1.0.4
+
+- From upstream 0f2b984: remove the stale `libiap2client.so` hash requirement. The mod does not load, patch or call that library; only `libiap2session.so` stays gated.
+- After upstream 6b4f08a: a compact status line, and an identical retry failure logged once until it changes.
+
 # 0.4.3 — experimental
 
 - Send vehicle status every ten seconds instead of every five seconds.

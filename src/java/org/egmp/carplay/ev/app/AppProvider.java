@@ -17,6 +17,7 @@ public final class AppProvider {
     private Thread worker;
     private long workerToken;
     private boolean closed;
+    private String lastFailure;
     private final IIap2Listener listener=new IIap2Listener.Stub(){
         public void connected(int component,String serial){subscription.connected(component);}
         public void disconnected(int component){if(subscription.disconnected(component))release();}
@@ -59,13 +60,34 @@ public final class AppProvider {
                             if(!subscription.current(token) || !mod.enabled())return;
                             long handle=((Number)Points.get(app.classLoader,"iap2.service.native_handle",null)).longValue();
                             int rc=NativeBridge.send(handle,snapshot.values,snapshot.charging,snapshot.consumption);
-                            mod.log("CarPlayEV native_send="+rc+" soc_e3="+snapshot.values[3]+" range_km="+snapshot.values[4]+" current_wh="+snapshot.values[2]+" min_wh="+snapshot.values[0]+" max_wh="+snapshot.values[1]+" full_range_km="+(snapshot.values[8]==1?String.valueOf(snapshot.values[6]):"omitted")+" auxiliary_w="+snapshot.auxiliaryW+" auxiliary_source="+snapshot.auxiliarySource+" warning="+snapshot.values[5]+" live="+snapshot.values[7]+" charging_model=12582922 consumption_model=12582921");
+                            mod.log(statusLine(rc,snapshot));
                         }
-                    } catch(Throwable error){mod.error("CarPlayEV send (will retry while subscribed)",error);}
+                        lastFailure=null;
+                    } catch(Throwable error){
+                        // the same failure every 10 s is logged once, until it changes (after upstream 6b4f08a)
+                        String message=message(error);
+                        if(!message.equals(lastFailure)){
+                            mod.error("CarPlayEV EV status unavailable; will retry: "+message,null);
+                            lastFailure=message;
+                        }
+                    }
                     Thread.sleep(10000);
                 }
             } catch(InterruptedException ended){Thread.currentThread().interrupt();}
         }},"CarPlayEV");worker.setDaemon(true);worker.start();
+    }
+    private static String message(Throwable error){
+        Throwable cause=error;
+        while(cause.getCause()!=null && cause.getCause()!=cause)cause=cause.getCause();
+        return cause.getClass().getSimpleName()+(cause.getMessage()==null?"":": "+cause.getMessage());
+    }
+    /** One compact line per send; the energy window and contract IDs don't change, so they aren't repeated. */
+    private static String statusLine(int rc,VehicleSource.Snapshot snapshot){
+        String live=snapshot.values[7]==1
+            ?"soc="+(snapshot.values[3]/1000)+"% range="+snapshot.values[4]+" km energy="+snapshot.values[2]+" Wh"
+            :"soc/range unavailable";
+        String full=snapshot.values[8]==1?" full_range="+snapshot.values[6]+" km":"";
+        return "CarPlayEV status sent: result="+rc+" "+live+full+" auxiliary="+snapshot.auxiliaryW+" W ("+snapshot.auxiliarySource+") low_battery="+(snapshot.values[5]==1);
     }
     private void release(){
         try {
